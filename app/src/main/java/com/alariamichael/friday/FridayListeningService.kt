@@ -34,6 +34,7 @@ class FridayListeningService : Service() {
     private var recognizer: SpeechRecognizer? = null
     private var speech: TextToSpeech? = null
     private var busy = false
+    private var stopping = false
     private var awaitingCommandUntil = 0L
 
     override fun onCreate() {
@@ -85,7 +86,7 @@ class FridayListeningService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun startListening() {
-        if (busy || isDestroyed) return
+        if (busy || stopping) return
         if (recognizer == null) {
             recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this).apply {
                 setRecognitionListener(object : RecognitionListener {
@@ -97,14 +98,16 @@ class FridayListeningService : Service() {
                     override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
                     override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
                     override fun onError(error: Int) {
-                        if (!busy) listenAgain(1500)
+                        if (!busy && !stopping) listenAgain(1500)
                     }
                     override fun onResults(results: android.os.Bundle?) {
-                        val recognized = results
-                            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull()
-                            .orEmpty()
-                        handleRecognizedSpeech(recognized)
+                        if (!stopping) {
+                            val recognized = results
+                                ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                                ?.firstOrNull()
+                                .orEmpty()
+                            handleRecognizedSpeech(recognized)
+                        }
                     }
                 })
             }
@@ -238,6 +241,7 @@ class FridayListeningService : Service() {
     }
 
     private fun listenAgain(delayMillis: Long) {
+        if (stopping) return
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ startListening() }, delayMillis)
     }
@@ -281,6 +285,7 @@ class FridayListeningService : Service() {
     }
 
     override fun onDestroy() {
+        stopping = true
         handler.removeCallbacksAndMessages(null)
         recognizer?.destroy()
         speech?.shutdown()
