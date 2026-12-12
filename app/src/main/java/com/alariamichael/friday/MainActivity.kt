@@ -34,17 +34,30 @@ class MainActivity : ComponentActivity() {
     private lateinit var transcriptScroll: ScrollView
     private lateinit var batteryStatus: TextView
     private lateinit var listeningStatus: TextView
+    private lateinit var brandTitle: TextView
+    private lateinit var ambientBackground: AmbientBackgroundView
+    private lateinit var voiceCore: FridayOrbView
+    private lateinit var voiceSettingsButton: Button
     private var receiverRegistered = false
 
     private val statusReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            intent?.getStringExtra(FridayListeningService.EXTRA_STATUS)?.let(::appendLine)
+            val colorName = intent?.getStringExtra(FridayListeningService.EXTRA_HUD_COLOR)
+            if (colorName != null) {
+                HudPalettes.fromName(colorName)?.let { palette ->
+                    applyHudPalette(palette)
+                    appendLine("FRIDAY: HUD color changed to ${palette.name}.")
+                }
+            } else {
+                intent?.getStringExtra(FridayListeningService.EXTRA_STATUS)?.let(::appendLine)
+            }
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildScreen()
+        applyHudPalette(HudPalettes.load(this))
         updateBatteryStatus()
         startListeningWhenAllowed()
     }
@@ -62,12 +75,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::batteryStatus.isInitialized) updateBatteryStatus()
+        if (::batteryStatus.isInitialized) {
+            updateBatteryStatus()
+            applyHudPalette(HudPalettes.load(this))
+        }
     }
 
     private fun buildScreen() {
         val root = FrameLayout(this)
-        root.addView(AmbientBackgroundView(this), FrameLayout.LayoutParams(
+        ambientBackground = AmbientBackgroundView(this)
+        root.addView(ambientBackground, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
         ))
@@ -83,13 +100,13 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(TextView(this).apply {
+        brandTitle = TextView(this).apply {
             text = "FRIDAY"
             textSize = 26f
-            setTextColor(ORANGE)
             typeface = Typeface.create("sans-serif-black", Typeface.NORMAL)
             letterSpacing = 0.12f
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        header.addView(brandTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(this).apply {
             text = "PERSONAL AI"
             textSize = 11f
@@ -102,9 +119,7 @@ class MainActivity : ComponentActivity() {
             text = "STARTING SECURE VOICE"
             textSize = 11f
             letterSpacing = 0.08f
-            setTextColor(ORANGE)
             gravity = Gravity.CENTER
-            background = rounded(CARD, dp(18).toFloat(), ORANGE_DARK)
             setPadding(dp(16), dp(9), dp(16), dp(9))
         }
         content.addView(listeningStatus, LinearLayout.LayoutParams(
@@ -114,25 +129,26 @@ class MainActivity : ComponentActivity() {
             topMargin = dp(26)
         })
 
-        content.addView(FridayOrbView(this), LinearLayout.LayoutParams(
+        voiceCore = FridayOrbView(this)
+        content.addView(voiceCore, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(220),
         ).apply {
             topMargin = dp(8)
         })
         content.addView(TextView(this).apply {
-            text = "SAY  “HEY FRIDAY”"
-            textSize = 13f
+            text = "SAY  “HEY FRIDAY”\nTRY  “CHANGE HUD TO BLUE”"
+            textSize = 12f
             setTextColor(TEXT)
             gravity = Gravity.CENTER
-            letterSpacing = 0.12f
+            letterSpacing = 0.08f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
         ).apply {
             topMargin = dp(-4)
-            bottomMargin = dp(22)
+            bottomMargin = dp(18)
         })
 
         val batteryCard = LinearLayout(this).apply {
@@ -149,7 +165,6 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         batteryStatus = TextView(this).apply {
             textSize = 18f
-            setTextColor(TEXT)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         }
         batteryCard.addView(batteryStatus)
@@ -191,17 +206,16 @@ class MainActivity : ComponentActivity() {
             bottomMargin = dp(16)
         })
 
-        content.addView(Button(this).apply {
+        voiceSettingsButton = Button(this).apply {
             text = "VOICE SETTINGS"
             textSize = 12f
             letterSpacing = 0.08f
             isAllCaps = false
-            setTextColor(BACKGROUND)
             typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
-            background = rounded(ORANGE, dp(14).toFloat())
             setPadding(dp(18), dp(14), dp(18), dp(14))
             setOnClickListener { showApiKeyDialog() }
-        }, LinearLayout.LayoutParams(
+        }
+        content.addView(voiceSettingsButton, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
         ))
@@ -211,6 +225,18 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.MATCH_PARENT,
         ))
         setContentView(root)
+    }
+
+    private fun applyHudPalette(palette: HudPalette) {
+        if (!::ambientBackground.isInitialized) return
+        ambientBackground.setPalette(palette)
+        voiceCore.setPalette(palette)
+        brandTitle.setTextColor(palette.highlight)
+        listeningStatus.setTextColor(palette.highlight)
+        listeningStatus.background = rounded(CARD, dp(18).toFloat(), palette.primary)
+        voiceSettingsButton.setTextColor(BACKGROUND)
+        voiceSettingsButton.background = rounded(palette.primary, dp(14).toFloat())
+        batteryStatus.setTextColor(palette.highlight)
     }
 
     private fun startListeningWhenAllowed() {
@@ -316,8 +342,6 @@ class MainActivity : ComponentActivity() {
         private const val REQUEST_AUDIO = 1
         private const val BACKGROUND = 0xFF090B0E.toInt()
         private const val CARD = 0xFF171B20.toInt()
-        private const val ORANGE = 0xFFFF6A00.toInt()
-        private const val ORANGE_DARK = 0xFF9B3F09.toInt()
         private const val TEXT = 0xFFF4F1ED.toInt()
         private const val MUTED = 0xFF979DA5.toInt()
     }
