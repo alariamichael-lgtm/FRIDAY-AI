@@ -1,6 +1,8 @@
 # FRIDAY-AI
 
-FRIDAY is a personal Android assistant. It listens for **“Hey Friday”** after microphone permission is granted, then accepts spoken questions and reads Claude's answers aloud. The app also shows the phone's battery level. Chat typing has been removed.
+FRIDAY is a personal Android assistant. It listens for **“Hey Friday”** after microphone permission is granted, then accepts spoken questions and reads Claude's answers aloud. The app shows the phone's battery level and has an animated holographic HUD. Chat typing has been removed.
+
+Say **“Hey Friday, change the HUD to blue”** to switch the HUD color by voice. Orange, blue, cyan, purple, pink, green, red, and white themes are available, with matching aliases such as amber, teal, violet, and lime. Theme commands are handled locally and saved on the device; they are not sent to Claude.
 
 ## Run the Android app
 
@@ -8,9 +10,9 @@ FRIDAY is a personal Android assistant. It listens for **“Hey Friday”** afte
 2. Install on Android 12 or newer with an available **on-device** speech-recognition service.
 3. Launch FRIDAY and grant microphone access. Listening starts automatically while the app is open and continues in the background with an ongoing notification. Use **Stop listening** in that notification to stop the microphone service.
 4. Open **Voice settings** once to enter an Anthropic API key. It is encrypted with Android Keystore and stored only on the device.
-5. Say “Hey Friday” followed by a question. If you say only the wake phrase, FRIDAY listens for your request for a few seconds.
+5. Say “Hey Friday” followed by a question or HUD color command. If you say only the wake phrase, FRIDAY listens for your request for a few seconds.
 
-Wake-word recognition uses Android's on-device speech recognizer only; if the phone does not provide one, FRIDAY will not fall back to online recognition. Recognition is restarted between utterances and may use battery. The spoken question and conversation context are sent to Anthropic to generate an answer. Conversation history remains in memory and is not saved between service sessions.
+Wake-word recognition uses Android's on-device speech recognizer only; if the phone does not provide one, FRIDAY will not fall back to online recognition. Recognition is restarted between utterances and may use battery. Spoken questions and conversation context are sent to Anthropic to generate an answer. Conversation history remains in memory and is not saved between service sessions.
 
 ## Planned, permissioned integrations
 
