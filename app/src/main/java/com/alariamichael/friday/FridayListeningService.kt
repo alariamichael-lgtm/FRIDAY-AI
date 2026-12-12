@@ -153,6 +153,15 @@ class FridayListeningService : Service() {
     }
 
     private fun handleCommand(command: String) {
+        val palette = HudPalettes.fromVoiceCommand(command)
+        if (palette != null) {
+            HudPalettes.save(this, palette)
+            publish("You: $command")
+            publishHudColor(palette)
+            speakAnswer("HUD color changed to ${palette.name}.")
+            return
+        }
+
         val key = try {
             CredentialStore.load(this)
         } catch (error: GeneralSecurityException) {
@@ -250,6 +259,14 @@ class FridayListeningService : Service() {
         sendBroadcast(Intent(ACTION_STATUS).setPackage(packageName).putExtra(EXTRA_STATUS, status))
     }
 
+    private fun publishHudColor(palette: HudPalette) {
+        sendBroadcast(
+            Intent(ACTION_STATUS)
+                .setPackage(packageName)
+                .putExtra(EXTRA_HUD_COLOR, palette.name),
+        )
+    }
+
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -296,6 +313,7 @@ class FridayListeningService : Service() {
     companion object {
         const val ACTION_STATUS = "com.alariamichael.friday.STATUS"
         const val EXTRA_STATUS = "status"
+        const val EXTRA_HUD_COLOR = "hud_color"
         private const val ACTION_STOP = "com.alariamichael.friday.STOP_LISTENING"
         private const val CHANNEL_ID = "friday_listening"
         private const val NOTIFICATION_ID = 101
