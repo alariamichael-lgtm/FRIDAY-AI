@@ -1,8 +1,6 @@
 package com.alariamichael.friday
 
 import android.Manifest
-import android.animation.ObjectAnimator
-import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -68,11 +66,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun buildScreen() {
+        val root = FrameLayout(this)
+        root.addView(AmbientBackgroundView(this), FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(24), dp(28), dp(24), dp(20))
-            setBackgroundColor(BACKGROUND)
+            setBackgroundColor(Color.TRANSPARENT)
         }
 
         val header = LinearLayout(this).apply {
@@ -110,7 +114,7 @@ class MainActivity : ComponentActivity() {
             topMargin = dp(26)
         })
 
-        content.addView(createVoiceOrb(), LinearLayout.LayoutParams(
+        content.addView(FridayOrbView(this), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             dp(220),
         ).apply {
@@ -202,49 +206,11 @@ class MainActivity : ComponentActivity() {
             ViewGroup.LayoutParams.WRAP_CONTENT,
         ))
 
-        setContentView(content)
-    }
-
-    private fun createVoiceOrb(): View {
-        val orb = FrameLayout(this)
-        addOrbRing(orb, 190, ORANGE_FAINT)
-        addOrbRing(orb, 154, ORANGE_DARK)
-        val core = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(ORANGE, ORANGE_DARK, Color.rgb(45, 20, 10)),
-            ).apply {
-                shape = GradientDrawable.OVAL
-                setStroke(dp(2), ORANGE)
-            }
-            elevation = dp(8).toFloat()
-        }
-        orb.addView(core, FrameLayout.LayoutParams(dp(118), dp(118), Gravity.CENTER))
-        orb.addView(TextView(this).apply {
-            text = "F"
-            textSize = 54f
-            setTextColor(TEXT)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-        }, FrameLayout.LayoutParams(dp(118), dp(118), Gravity.CENTER))
-        ObjectAnimator.ofFloat(core, View.ALPHA, 0.72f, 1f).apply {
-            duration = 1800
-            repeatCount = ValueAnimator.INFINITE
-            repeatMode = ValueAnimator.REVERSE
-            start()
-        }
-        return orb
-    }
-
-    private fun addOrbRing(container: FrameLayout, size: Int, color: Int) {
-        val ring = View(this).apply {
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.TRANSPARENT)
-                setStroke(dp(1), color)
-            }
-        }
-        container.addView(ring, FrameLayout.LayoutParams(dp(size), dp(size), Gravity.CENTER))
+        root.addView(content, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        ))
+        setContentView(root)
     }
 
     private fun startListeningWhenAllowed() {
@@ -352,7 +318,6 @@ class MainActivity : ComponentActivity() {
         private const val CARD = 0xFF171B20.toInt()
         private const val ORANGE = 0xFFFF6A00.toInt()
         private const val ORANGE_DARK = 0xFF9B3F09.toInt()
-        private const val ORANGE_FAINT = 0x66FF6A00
         private const val TEXT = 0xFFF4F1ED.toInt()
         private const val MUTED = 0xFF979DA5.toInt()
     }
