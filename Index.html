@@ -1,0 +1,198 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F.R.I.D.A.Y. AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #020914;
+    color: #00eaff;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+header {
+    padding: 25px;
+    border-bottom: 1px solid #00eaff;
+    letter-spacing: 4px;
+}
+
+h1 {
+    text-shadow: 0 0 15px #00eaff;
+}
+
+.dashboard {
+    padding: 25px;
+}
+
+.reactor {
+    width: 180px;
+    height: 180px;
+    margin: 35px auto;
+    border: 8px solid #00eaff;
+    border-radius: 50%;
+    box-shadow: 0 0 30px #00eaff,
+                inset 0 0 25px #00eaff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 55px #00eaff,
+                    inset 0 0 40px #00eaff;
+    }
+}
+
+button {
+    background: transparent;
+    border: 2px solid #00eaff;
+    color: #00eaff;
+    padding: 14px 25px;
+    margin: 10px;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button:active {
+    background: #00eaff;
+    color: #020914;
+}
+
+#output {
+    margin: 25px auto;
+    padding: 15px;
+    border: 1px solid #00eaff;
+    max-width: 400px;
+    min-height: 60px;
+}
+
+input {
+    background: #071a2d;
+    border: 1px solid #00eaff;
+    color: white;
+    padding: 13px;
+    width: 65%;
+}
+
+.clock {
+    font-size: 22px;
+    margin: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>F.R.I.D.A.Y.</h1>
+<p>PERSONAL ARTIFICIAL INTELLIGENCE</p>
+</header>
+
+<div class="dashboard">
+
+<div class="reactor">F</div>
+
+<h2>SYSTEM ONLINE</h2>
+
+<div class="clock" id="clock">00:00:00</div>
+
+<div id="output">
+Good evening. I am F.R.I.D.A.Y.
+How may I assist you?
+</div>
+
+<input id="command" type="text"
+placeholder="Enter your command...">
+
+<br>
+
+<button onclick="sendCommand()">SEND</button>
+
+<button onclick="startVoice()">🎙 SPEAK</button>
+
+</div>
+
+<script>
+function updateClock() {
+    document.getElementById("clock").textContent =
+    new Date().toLocaleTimeString();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+function respond(message) {
+    document.getElementById("output").textContent = message;
+
+    if ("speechSynthesis" in window) {
+        let speech = new SpeechSynthesisUtterance(message);
+        speechSynthesis.speak(speech);
+    }
+}
+
+function sendCommand() {
+    let command = document.getElementById("command")
+    .value.toLowerCase().trim();
+
+    if (!command) return;
+
+    if (command.includes("hello")) {
+        respond("Hello. F.R.I.D.A.Y. systems are online.");
+    } else if (command.includes("time")) {
+        respond("The current time is " +
+        new Date().toLocaleTimeString());
+    } else if (command.includes("date")) {
+        respond("Today's date is " +
+        new Date().toLocaleDateString());
+    } else if (command.includes("who are you")) {
+        respond("I am F.R.I.D.A.Y. Your personal AI interface.");
+    } else if (command.includes("help")) {
+        respond("I can tell you the time, date and introduce myself.");
+    } else {
+        respond("Command received. My AI connection is not yet configured.");
+    }
+
+    document.getElementById("command").value = "";
+}
+
+function startVoice() {
+    const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+    if (!Recognition) {
+        respond("Voice recognition is not supported in this browser.");
+        return;
+    }
+
+    let recognition = new Recognition();
+    recognition.lang = "en-US";
+
+    recognition.onresult = function(event) {
+        document.getElementById("command").value =
+        event.results[0][0].transcript;
+        sendCommand();
+    };
+
+    recognition.onerror = function() {
+        respond("Voice recognition encountered an error.");
+    };
+
+    recognition.start();
+}
+</script>
+
+</body>
+</html>
